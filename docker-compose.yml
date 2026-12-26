@@ -1,5 +1,6 @@
 services:
   backend:
+    image: dpdp-review-backend:local
     build:
       context: .
       dockerfile: dpdp-backend/Dockerfile
@@ -12,7 +13,6 @@ services:
       DATABASE_URL: sqlite:////app/runtime/dpdp_compliance.db
       REPORT_DIR: /app/runtime/reports
       PYTHONUNBUFFERED: "1"
-      HF_HOME: /home/reviewer/.cache/huggingface
 
   frontend:
     build:

@@ -1,44 +1,130 @@
 [
   {
     "clause_id": 1,
-    "title": "Notice Requirement",
-    "section": "Section 5",
+    "title": "Notice and purposes",
+    "section": "Section 5(1)",
     "category": "Transparency",
-    "description": "The data fiduciary shall provide clear notice to the data principal before collecting personal data."
+    "description": "The consent notice explains the personal data being processed, why it is used, and how a person can exercise rights.",
+    "contextual": false
   },
   {
     "clause_id": 2,
-    "title": "Consent",
-    "section": "Section 6",
+    "title": "Informed consent",
+    "section": "Section 6(1)-(3)",
     "category": "Consent",
-    "description": "Personal data shall be processed only after obtaining free, informed, specific, and unambiguous consent."
+    "description": "Where consent is the legal basis, it is freely given for a specific purpose through an affirmative choice limited to necessary data.",
+    "contextual": false
   },
   {
     "clause_id": 3,
-    "title": "Access to information",
-    "section": "Section 11",
-    "category": "Rights",
-    "description": "Data principals can request information about their personal data processing, subject to statutory conditions."
+    "title": "Withdrawal of consent",
+    "section": "Section 6(4)-(6)",
+    "category": "Consent",
+    "description": "Users can withdraw consent as easily as they gave it; processing stops unless another legal basis permits it.",
+    "contextual": false
   },
   {
     "clause_id": 4,
-    "title": "Data Security Safeguards",
-    "section": "Section 8",
-    "category": "Security",
-    "description": "The data fiduciary shall implement reasonable security safeguards to protect personal data."
+    "title": "Processor accountability",
+    "section": "Section 8(1)-(2)",
+    "category": "Governance",
+    "description": "Third-party processors handle personal data on the organisation's behalf under valid contractual arrangements.",
+    "contextual": false
   },
   {
     "clause_id": 5,
-    "title": "Grievance Redressal",
-    "section": "Section 13",
+    "title": "Data accuracy",
+    "section": "Section 8(3)",
     "category": "Governance",
-    "description": "A grievance redressal mechanism shall be established to address complaints of data principals."
+    "description": "Personal data relied on for decisions affecting a person or shared with another fiduciary is complete, accurate and consistent.",
+    "contextual": false
   },
   {
     "clause_id": 6,
-    "title": "Correction and Erasure",
+    "title": "Security safeguards",
+    "section": "Section 8(5)",
+    "category": "Security",
+    "description": "Reasonable technical and organisational protections guard personal information against breaches.",
+    "contextual": false
+  },
+  {
+    "clause_id": 7,
+    "title": "Breach notification",
+    "section": "Section 8(6)",
+    "category": "Security",
+    "description": "Affected individuals and the Data Protection Board are informed of a personal data breach as prescribed.",
+    "contextual": false
+  },
+  {
+    "clause_id": 8,
+    "title": "Retention and erasure",
+    "section": "Section 8(7)-(8)",
+    "category": "Governance",
+    "description": "Personal data and processors' copies are erased when the stated purpose ends or consent is withdrawn unless law requires retention.",
+    "contextual": false
+  },
+  {
+    "clause_id": 9,
+    "title": "Privacy contact",
+    "section": "Section 8(9)",
+    "category": "Transparency",
+    "description": "The policy publishes business contact details of a relevant privacy officer or representative who answers processing questions.",
+    "contextual": false
+  },
+  {
+    "clause_id": 10,
+    "title": "Access and sharing information",
+    "section": "Section 11",
+    "category": "Rights",
+    "description": "Individuals may request a summary of their data, processing activity and relevant recipients, subject to statutory limitations.",
+    "contextual": false
+  },
+  {
+    "clause_id": 11,
+    "title": "Correction and erasure rights",
     "section": "Section 12",
     "category": "Rights",
-    "description": "Data principals can request correction, updating, completion and erasure of personal data subject to permitted retention and applicable law."
+    "description": "Individuals can request corrections, updates, completion and deletion of information, subject to lawful retention.",
+    "contextual": false
+  },
+  {
+    "clause_id": 12,
+    "title": "Grievance redressal",
+    "section": "Section 8(10), 13",
+    "category": "Rights",
+    "description": "Individuals have a readily available privacy complaint mechanism and a process for responses.",
+    "contextual": false
+  },
+  {
+    "clause_id": 13,
+    "title": "Nomination",
+    "section": "Section 14",
+    "category": "Rights",
+    "description": "Individuals may nominate another person to exercise their rights in the event of death or incapacity.",
+    "contextual": false
+  },
+  {
+    "clause_id": 14,
+    "title": "Children and guardians",
+    "section": "Section 9",
+    "category": "Contextual review",
+    "description": "Where applicable, verify parental or guardian consent and restrictions on harmful processing, behavioural tracking and targeted advertising of children.",
+    "contextual": true
+  },
+  {
+    "clause_id": 15,
+    "title": "Significant data fiduciaries",
+    "section": "Section 10",
+    "category": "Contextual review",
+    "description": "If designated significant, verify the appointment of a data protection officer and independent auditor, impact assessments and periodic audits.",
+    "contextual": true
+  },
+  {
+    "clause_id": 16,
+    "title": "Cross-border transfers",
+    "section": "Section 16",
+    "category": "Contextual review",
+    "description": "For international personal data transfers, review applicable government restrictions and stricter requirements under other laws.",
+    "contextual": true
   }
 ]

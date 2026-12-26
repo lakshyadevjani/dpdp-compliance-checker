@@ -105,7 +105,7 @@ def me(request: Request):
 
 @router.get("/mode")
 def mode():
-    return {"mode": settings.MODE}
+    return {"mode": settings.MODE, "url_fetch_enabled": settings.URL_FETCH_ENABLED}
 
 
 @router.post("/logout")

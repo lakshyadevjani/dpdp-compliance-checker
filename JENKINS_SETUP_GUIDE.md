@@ -1,7 +1,2 @@
-# Jenkins local verification
-
-Configure a Jenkins agent with Docker and Docker Compose and point the pipeline to the repository's root Jenkinsfile.
-It builds both images, runs backend tests and builds the frontend. A nonzero test or build exit marks the pipeline as failed.
-No deployment is performed, and no database volumes are deleted.
-
-The GitHub Actions workflow is the primary automated verification path for this repository. Jenkins execution has not been independently validated.
+# Jenkins verification
+Use a Linux Jenkins agent (or Linux VM/WSL agent on Windows) with Docker Engine, Docker Compose v2, Python 3 and Bash. Docker access is privileged; use a dedicated trusted agent for this repository. Configure a Pipeline from SCM using the repository's Jenkinsfile. It invokes `bash scripts/verify-release.sh` (the same script used in GitHub Actions) to build the Docker images, run backend and frontend verification, and smoke-test the password-protected production image with real MiniLM inference under a 512 MiB memory cap. The Jenkins deployment job remains deliberately disabled; configure actual hosting secrets separately as documented in README.

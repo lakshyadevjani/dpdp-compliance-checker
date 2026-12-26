@@ -9,7 +9,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from sklearn.metrics.pairwise import cosine_similarity
 from core.config import settings
 
 CHECKLIST = Path(__file__).resolve().parents[2] / "data" / "dpdp_clauses.json"
@@ -18,13 +17,16 @@ if not CHECKLIST.exists():
 _model_lock = Lock()
 _plot_lock = Lock()
 DISCLAIMER = ("Automated policy-text alignment against a limited sample checklist; "
-              "not a legal compliance determination or evidence of actual operational controls.")
+              "not a legal compliance determination or evidence of actual operational controls. Applicability, exemptions, negation, implementation and commencement must be reviewed manually.")
 
 
 @lru_cache(maxsize=1)
 def get_model():
-    from sentence_transformers import SentenceTransformer
-    return SentenceTransformer(settings.MODEL_NAME)
+    from services.semantic_model import MiniLM
+    return MiniLM()
+
+
+CHECKLIST_VERSION = "2026-12-26.2"
 
 
 def load_clauses():
@@ -47,25 +49,32 @@ def analyze_compliance(policy_text: str, graph_file=None):
         model = get_model()
         policy_embeddings = model.encode(chunks)
         clause_embeddings = model.encode([c["description"] for c in clauses])
-    sims = cosine_similarity(clause_embeddings, policy_embeddings)
+    def normalize(vectors):
+        vectors = np.asarray(vectors, dtype=np.float32)
+        return vectors / np.maximum(np.linalg.norm(vectors, axis=1, keepdims=True), 1e-12)
+    sims = normalize(clause_embeddings) @ normalize(policy_embeddings).T
     sections, missing, explanations, scores = {}, [], [], []
     for clause, row in zip(clauses, sims):
         index = int(np.argmax(row))
         score = round(float(np.clip(row[index], 0, 1) * 100), 2)
         matched = score >= settings.SIMILARITY_THRESHOLD
         name = clause["title"]
-        scores.append(score)
+        contextual = clause.get("contextual", False)
+        if not contextual:
+            scores.append(score)
         details = {
             "section": clause["section"], "category": clause["category"],
-            "similarity_score": score, "status": "Matched" if matched else "Missing",
+            "similarity_score": score, "status": "Review applicability" if contextual else ("Candidate" if matched else "No strong match"),
+            "contextual": contextual,
         }
         sections[name] = details
         explanations.append({
             "clause_title": name, **details,
             "policy_sentence": chunks[index][:600],
-            "review_note": "Semantic match candidate; verify manually." if matched else "No strong text match; investigate.",
+            "review_note": ("Conditional obligation; confirm applicability and evidence independently." if contextual else
+                            ("Semantic match candidate; verify manually, including negation." if matched else "No strong text match; investigate.")),
         })
-        if not matched:
+        if not matched and not contextual:
             missing.append(name)
     overall = round(sum(scores) / len(scores), 2)
     risk = "Low Risk" if overall >= 75 else "Medium Risk" if overall >= 45 else "High Risk"
@@ -75,13 +84,14 @@ def analyze_compliance(policy_text: str, graph_file=None):
     graph = ""
     if graph_file is not None:
         with _plot_lock:
-            fig, ax = plt.subplots(figsize=(10, 5))
-            ax.bar(list(sections), scores)
-            ax.axhline(settings.SIMILARITY_THRESHOLD, color="darkorange", linestyle="--", label="Review threshold")
-            ax.set_ylim(0, 100)
-            ax.set_ylabel("Semantic similarity (%)")
-            ax.set_title("DPDP sample checklist – policy text alignment")
-            ax.tick_params(axis="x", labelrotation=25)
+            fig, ax = plt.subplots(figsize=(10, 8))
+            ax.barh(list(sections), [x["similarity_score"] for x in sections.values()],
+                    color=["#94a3b8" if x["contextual"] else "#2563eb" for x in sections.values()])
+            ax.axvline(settings.SIMILARITY_THRESHOLD, color="darkorange", linestyle="--", label="Review threshold")
+            ax.set_xlim(0, 100)
+            ax.set_xlabel("Semantic similarity (%) · gray = contextual review")
+            ax.set_title("DPDP checklist – policy text match candidates")
+            ax.invert_yaxis()
             ax.legend()
             fig.tight_layout()
             fig.savefig(graph_file)
@@ -90,6 +100,7 @@ def analyze_compliance(policy_text: str, graph_file=None):
     return {"overall_score": overall, "risk_level": risk, "section_analysis": sections,
             "missing_clauses": missing, "recommendations": recommendations,
             "graph_path": graph, "explanations": explanations,
-            "matched_count": len(clauses)-len(missing), "checklist_count": len(clauses),
-            "score_method": "Mean clipped cosine similarity × 100; heuristic only",
+            "matched_count": len(scores)-len(missing), "checklist_count": len(clauses),
+            "scored_count": len(scores), "checklist_version": CHECKLIST_VERSION,
+            "score_method": "Mean clipped cosine similarity × 100 across general review topics; contextual topics excluded; heuristic only",
             "disclaimer": DISCLAIMER}

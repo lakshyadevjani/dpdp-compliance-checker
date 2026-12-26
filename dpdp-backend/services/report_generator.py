@@ -12,16 +12,13 @@ from xml.sax.saxutils import escape
 
 def generate_pdf_report(result: dict, website_url: str, file_path):
 
-    if not os.path.exists("reports"):
-        os.makedirs("reports")
-
     doc = SimpleDocTemplate(str(file_path), pagesize=letter)
     elements = []
 
     styles = getSampleStyleSheet()
 
     # ===== Title =====
-    elements.append(Paragraph("<b>DPDP Act 2023 Compliance Report</b>", styles["Title"]))
+    elements.append(Paragraph("<b>DPDP Policy Evidence Review</b>", styles["Title"]))
     elements.append(Spacer(1, 0.3 * inch))
 
     # ===== Website Info =====
@@ -31,7 +28,8 @@ def generate_pdf_report(result: dict, website_url: str, file_path):
     # ===== Summary Box =====
     summary_data = [
         ["Policy Alignment Score", f"{result['overall_score']} %"],
-        ["Risk Level", result["risk_level"]]
+        ["Review priority (heuristic)", result["risk_level"]],
+        ["Checklist version", result["checklist_version"]]
     ]
 
     summary_table = Table(summary_data, colWidths=[3 * inch, 2 * inch])
@@ -49,16 +47,16 @@ def generate_pdf_report(result: dict, website_url: str, file_path):
     elements.append(Paragraph("<b>Clause-wise Analysis</b>", styles["Heading2"]))
     elements.append(Spacer(1, 0.2 * inch))
 
-    table_data = [["Clause", "Score (%)", "Status"]]
+    table_data = [["Review topic", "Score (%)", "Status"]]
 
     for clause, details in result["section_analysis"].items():
         table_data.append([
-            clause,
+            Paragraph(escape(clause + " · " + details["section"]), styles["Normal"]),
             str(details["similarity_score"]),
-            details["status"]
+            Paragraph(escape(details["status"]), styles["Normal"])
         ])
 
-    clause_table = Table(table_data, colWidths=[2.5 * inch, 1.5 * inch, 1.5 * inch])
+    clause_table = Table(table_data, colWidths=[3.0 * inch, 1.0 * inch, 1.5 * inch], repeatRows=1)
 
     clause_table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
@@ -70,8 +68,8 @@ def generate_pdf_report(result: dict, website_url: str, file_path):
     elements.append(clause_table)
     elements.append(Spacer(1, 0.4 * inch))
 
-    # ===== Missing Clauses =====
-    elements.append(Paragraph("<b>Missing Clauses</b>", styles["Heading2"]))
+    # ===== Topics without a strong text match =====
+    elements.append(Paragraph("<b>Topics without a strong text match</b>", styles["Heading2"]))
     elements.append(Spacer(1, 0.2 * inch))
 
     if result["missing_clauses"]:
@@ -81,12 +79,12 @@ def generate_pdf_report(result: dict, website_url: str, file_path):
         ]
         elements.append(ListFlowable(missing_list, bulletType='bullet'))
     else:
-        elements.append(Paragraph("No missing clauses identified.", styles["Normal"]))
+        elements.append(Paragraph("No low-similarity scored topics found; this does not establish compliance.", styles["Normal"]))
 
     elements.append(Spacer(1, 0.4 * inch))
 
     # ===== Recommendations =====
-    elements.append(Paragraph("<b>AI Recommendations</b>", styles["Heading2"]))
+    elements.append(Paragraph("<b>Manual review recommendations</b>", styles["Heading2"]))
     elements.append(Spacer(1, 0.2 * inch))
 
     recommendation_list = [
@@ -99,7 +97,7 @@ def generate_pdf_report(result: dict, website_url: str, file_path):
 
     elements.append(Paragraph("<b>Evidence excerpts (review manually)</b>", styles["Heading2"]))
     for evidence in result.get("explanations", []):
-        elements.append(Paragraph(escape(evidence["clause_title"]) + ": " + escape(evidence["policy_sentence"]), styles["Normal"]))
+        elements.append(Paragraph(escape(evidence["clause_title"] + " (" + evidence["section"] + "): " + evidence["policy_sentence"] + " — " + evidence["review_note"]), styles["Normal"]))
         elements.append(Spacer(1, 0.1 * inch))
     elements.append(Paragraph(escape(result.get("disclaimer", "")), styles["Normal"]))
     elements.append(Spacer(1, 0.2 * inch))
@@ -108,7 +106,7 @@ def generate_pdf_report(result: dict, website_url: str, file_path):
     if os.path.exists(result["graph_path"]):
         elements.append(Paragraph("<b>Clause Similarity Graph</b>", styles["Heading2"]))
         elements.append(Spacer(1, 0.3 * inch))
-        elements.append(Image(result["graph_path"], width=5 * inch, height=3 * inch))
+        elements.append(Image(result["graph_path"], width=5.5 * inch, height=4.4 * inch))
 
     doc.build(elements)
 

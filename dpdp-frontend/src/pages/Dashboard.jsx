@@ -18,7 +18,7 @@ function Dashboard() {
           </h1>
           {user && (
             <p className="text-gray-600 dark:text-gray-300">
-              Welcome back, {user.displayName}! Ready to check DDPD compliance?
+              Welcome back, {user.displayName}! Ready to review privacy-policy evidence?
             </p>
           )}
         </div>

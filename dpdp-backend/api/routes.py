@@ -6,6 +6,8 @@ from io import StringIO
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID, uuid4
+from datetime import datetime, timedelta, timezone
+from threading import Lock
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -22,6 +24,7 @@ from services.scoring_engine import analyze_compliance
 from services.report_generator import generate_pdf_report
 
 router = APIRouter(dependencies=[Depends(require_operator)])
+_analysis_lock = Lock()
 
 
 def public_label(url):
@@ -29,7 +32,38 @@ def public_label(url):
     return urlunsplit((p.scheme, p.hostname or "", p.path, "", ""))[:300]
 
 
+def prune_reports(db, reserve=0):
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=settings.REPORT_RETENTION_HOURS)
+    old = db.query(ComplianceResult).order_by(ComplianceResult.id.desc()).all()
+    removed = []
+    for i, row in enumerate(old):
+        created = row.created_at
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        if created < cutoff or i >= settings.MAX_REPORTS - reserve:
+            removed.append(row.report_id)
+            db.delete(row)
+    if removed:
+        db.commit()
+        for report_id in removed:
+            try:
+                folder = Path(settings.REPORT_DIR) / str(UUID(report_id))
+            except (ValueError, TypeError):
+                continue
+            shutil.rmtree(folder, ignore_errors=True)
+
+
 def analyze_and_save(text, source, db):
+    if not _analysis_lock.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail="An analysis is already running. Try again shortly.")
+    try:
+        prune_reports(db, reserve=1)
+        return _analyze_and_save(text, source, db)
+    finally:
+        _analysis_lock.release()
+
+
+def _analyze_and_save(text, source, db):
     report_id = str(uuid4())
     folder = Path(settings.REPORT_DIR) / report_id
     folder.mkdir(parents=True, exist_ok=False)
@@ -74,6 +108,8 @@ async def analyze_policy(file: UploadFile = File(...), db: Session = Depends(get
 
 
 def url_analysis(url, db):
+    if not settings.URL_FETCH_ENABLED:
+        raise HTTPException(status_code=403, detail="URL retrieval is disabled on this hosted instance; upload a TXT or PDF instead.")
     try:
         text = fetch_privacy_policy(url)
         label = public_label(url)
@@ -97,6 +133,8 @@ def check_compliance(website_url: str = Form(...), db: Session = Depends(get_db)
 
 
 def history_records(db):
+    with _analysis_lock:
+        prune_reports(db)
     records = db.query(ComplianceResult).order_by(ComplianceResult.id.desc()).limit(200).all()
     return [
         {"report_id": r.report_id, "filename": r.website_url, "url": r.website_url, "score": r.compliance_percentage,
@@ -129,6 +167,8 @@ def export_csv(db: Session = Depends(get_db)):
 
 
 def report_file(report_id, filename, media_type, db):
+    with _analysis_lock:
+        prune_reports(db)
     if db.query(ComplianceResult).filter_by(report_id=str(report_id)).first() is None:
         raise HTTPException(status_code=404, detail="Report not found.")
     path = Path(settings.REPORT_DIR) / str(report_id) / filename
@@ -151,3 +191,18 @@ def download_chart(report_id: UUID, db: Session = Depends(get_db)):
 @router.get("/download-report")
 def legacy_download(report_id: UUID, db: Session = Depends(get_db)):
     return download_report(report_id, db)
+
+@router.post("/history/clear")
+def clear_history(db: Session = Depends(get_db)):
+    with _analysis_lock:
+        rows = db.query(ComplianceResult).all()
+        ids = [row.report_id for row in rows]
+        for row in rows:
+            db.delete(row)
+        db.commit()
+        for report_id in ids:
+            try:
+                shutil.rmtree(Path(settings.REPORT_DIR) / str(UUID(report_id)), ignore_errors=True)
+            except (ValueError, TypeError):
+                continue
+    return {"deleted": len(ids)}

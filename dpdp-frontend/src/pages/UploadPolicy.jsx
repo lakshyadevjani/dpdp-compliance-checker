@@ -1,10 +1,12 @@
 import Sidebar from "../components/Sidebar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import API from "../services/api";
 
 function UploadPolicy() {
 
   const [file, setFile] = useState(null);
+  const [urlEnabled, setUrlEnabled] = useState(false);
+  useEffect(() => { API.get("/auth/mode").then(r => setUrlEnabled(Boolean(r.data.url_fetch_enabled))).catch(() => {}); }, []);
   const [url, setUrl] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -74,7 +76,10 @@ function UploadPolicy() {
           section_analysis: data.section_analysis ?? {},
           explanations: data.explanations ?? [],
           report_download_endpoint: data.report_download_endpoint,
-          disclaimer: data.disclaimer
+          disclaimer: data.disclaimer,
+          checklist_version: data.checklist_version,
+          checklist_count: data.checklist_count,
+          scored_count: data.scored_count
         });
       }
 
@@ -87,7 +92,7 @@ function UploadPolicy() {
         msg = data?.detail || data?.error || JSON.stringify(data) || `Server error ${err.response.status}`;
       } else if (err.request) {
         // Request made but no response (network/CORS/timeout)
-        msg = "No response from server. Is the backend running on port 8000?";
+        msg = "The server did not respond. Please retry after it starts.";
       } else if (err.message) {
         msg = err.message;
       }
@@ -127,6 +132,7 @@ function UploadPolicy() {
           <h2 className="text-lg font-semibold mb-3">
             Upload Privacy Policy File
           </h2>
+          <p className="text-sm mb-3">TXT or text-bearing PDF, up to 5 MiB. Use synthetic or public policies only; reports may contain policy excerpts.</p>
 
           <input
             type="file"
@@ -136,6 +142,7 @@ function UploadPolicy() {
 
           <button
             className="ml-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
+            disabled={loading}
             onClick={handleUpload}
           >
             Analyze File
@@ -145,7 +152,7 @@ function UploadPolicy() {
 
         {/* URL Analysis */}
 
-        <div className="glass p-6 rounded-xl shadow mb-6">
+        {urlEnabled ? <div className="glass p-6 rounded-xl shadow mb-6">
 
           <h2 className="text-lg font-semibold mb-3">
             Analyze Website Privacy Policy URL
@@ -161,12 +168,13 @@ function UploadPolicy() {
 
           <button
             className="ml-4 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded"
+            disabled={loading}
             onClick={handleURLAnalysis}
           >
             Analyze URL
           </button>
 
-        </div>
+        </div> : <p className="mb-6 text-sm">URL scanning is disabled on this hosted instance. Upload a public or synthetic policy file instead.</p>}
 
         {/* Loading */}
           {loading && (
@@ -198,12 +206,12 @@ function UploadPolicy() {
               Policy alignment score: {result.overall_score ?? 0}%
             </h2>
 
-            {/* Risk Level */}
+            {/* Review priority (heuristic) */}
 
             <div className="mb-4">
 
               <p className="font-semibold mb-2">
-                Risk Level
+                Review priority (heuristic)
               </p>
 
               {result.risk_level === "Low Risk" && (
@@ -231,7 +239,7 @@ function UploadPolicy() {
             {result.missing_clauses && result.missing_clauses.length > 0 && (
               <>
                 <h3 className="font-semibold mt-6">
-                  Missing DPDP Clauses
+                  Topics without a strong text match
                 </h3>
 
                 <ul className="list-disc ml-6 mt-2">
@@ -251,7 +259,7 @@ function UploadPolicy() {
             {result.recommendations && result.recommendations.length > 0 && (
               <>
                 <h3 className="font-semibold mt-6">
-                  AI Recommendations
+                  Manual review recommendations
                 </h3>
 
                 <ul className="list-disc ml-6 mt-2">
@@ -268,6 +276,7 @@ function UploadPolicy() {
 
             {/* Chart */}
 
+            {result.checklist_count && <p className="text-sm">Checklist {result.checklist_version}: {result.scored_count} scored topics + {result.checklist_count - result.scored_count} contextual topics.</p>}
             {result.disclaimer && <p className="text-sm text-gray-600 dark:text-gray-300 my-4">{result.disclaimer}</p>}
             {!!result.explanations?.length && <div className="mt-6">
               <h2 className="text-xl font-semibold mb-3">Evidence excerpts for manual review</h2>
@@ -280,12 +289,12 @@ function UploadPolicy() {
             {result.graph_path && (
               <>
                 <h3 className="text-xl font-bold mt-8">
-                  Compliance Chart
+                  Policy similarity chart
                 </h3>
 
                 <img
                   src={`${API_BASE}/${result.graph_path}`}
-                  alt="Compliance Chart"
+                  alt="Policy similarity chart"
                   className="mt-4 w-full max-w-3xl border rounded"
                 />
               </>

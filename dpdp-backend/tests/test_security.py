@@ -101,7 +101,9 @@ def test_full_report_workflow(monkeypatch):
         assert one.status_code == 200, one.text
         data = one.json()
         assert 0 <= data["overall_score"] <= 100
-        assert data["checklist_count"] == 6 and len(data["explanations"]) == 6
+        assert data["checklist_count"] == 16 and len(data["explanations"]) == 16
+        assert data["scored_count"] == 13
+        assert sum(x["contextual"] for x in data["explanations"]) == 3
         assert "not a legal compliance determination" in data["disclaimer"]
         assert client.get(data["report_download_endpoint"]).content.startswith(b"%PDF")
         assert client.get("/" + data["graph_path"]).headers["content-type"] == "image/png"

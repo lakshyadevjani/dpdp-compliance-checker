@@ -1,0 +1,31 @@
+name: DPDP real semantic model smoke test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: dpdp-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - run: pip install -r requirements.txt
+      - run: |
+          python - <<'PY'
+          from services.scoring_engine import analyze_compliance
+          result = analyze_compliance(
+              "We explain the data we collect, request consent when required, "
+              "maintain reasonable security safeguards, and provide a grievance contact."
+          )
+          assert result["checklist_count"] == 6
+          assert 0 <= result["overall_score"] <= 100
+          assert len(result["explanations"]) == 6
+          print("Real semantic model completed a synthetic policy review.")
+          PY

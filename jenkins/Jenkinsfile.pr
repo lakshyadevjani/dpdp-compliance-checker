@@ -1,43 +1,18 @@
 pipeline {
     agent any
-
-    options {
-        buildDiscarder(logRotator(numToKeepStr: '5'))
-        timestamps()
-    }
-
+    options { timeout(time: 30, unit: 'MINUTES'); timestamps() }
     stages {
-        stage('Checkout PR') {
-            steps {
-                checkout scm
-            }
+        stage('Checkout') { steps { checkout scm } }
+        stage('Build') {
+            steps { script { if (isUnix()) { sh 'docker compose build' } else { bat 'docker compose build' } } }
         }
-
-        stage('Build Docker Images') {
-            steps {
-                bat 'docker compose build'
-            }
+        stage('Integration tests') {
+            steps { script { if (isUnix()) { sh 'docker compose run --rm backend python -m pytest -q tests' }
+                             else { bat 'docker compose run --rm backend python -m pytest -q tests' } } }
         }
-
-        stage('Test via Docker') {
-            steps {
-                bat 'docker compose up -d'
-                bat 'timeout /t 15 /nobreak >nul'
-                bat 'docker compose exec -T backend python -m pytest tests/ -v --tb=short || echo Tests completed'
-            }
-        }
-    }
-
-    post {
-        always {
-            bat 'docker compose down >nul 2>&1'
-        }
-        success {
-            echo 'PR passed all checks'
-        }
-        failure {
-            echo 'PR failed checks - review logs'
+        stage('Frontend build') {
+            steps { script { if (isUnix()) { sh 'docker compose run --rm --no-deps frontend npm run build' }
+                             else { bat 'docker compose run --rm --no-deps frontend npm run build' } } }
         }
     }
 }
-

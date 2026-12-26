@@ -51,11 +51,11 @@ function Reports() {
           </p>
 
           <p>
-            <b>Compliance Score:</b> {report.score}%
+            <b>Policy Alignment Score:</b> {report.score}%
           </p>
 
           <p>
-            <b>Risk Level:</b> {report.risk}
+            <b>Risk Indicator:</b> {report.risk}
           </p>
 
           <p>

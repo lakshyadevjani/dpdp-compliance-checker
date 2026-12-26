@@ -19,8 +19,7 @@ function ProtectedRoute({ children }) {
     );
   }
 
-  // Bypass auth for local development (remove in production)
-  return children;
+  return user ? children : <Navigate to="/" replace />;
 }
 
 function AppRoutes() {

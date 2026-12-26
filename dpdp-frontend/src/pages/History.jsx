@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Sidebar from '../components/layout';
 import API from '../services/api';
@@ -32,41 +32,25 @@ export default function History() {
     }
   };
 
-  const exportToCSV = () => {
-    if (history.length === 0) {
-      alert('No history to export');
-      return;
+  const exportToCSV = async () => {
+    try {
+      const { data } = await API.get('/export-csv/');
+      const url = window.URL.createObjectURL(new Blob([data.content], { type: 'text/csv' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = data.filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      alert('Unable to export history.');
     }
-
-    const headers = ['URL/File', 'Compliance Score', 'Risk Level', 'Date'];
-    const rows = history.map(item => [
-      item.url || item.file || 'N/A',
-      (item.compliance_score || item.complianceScore || 0) + '%',
-      item.risk_level || item.riskLevel || 'Unknown',
-      item.date || new Date().toLocaleDateString()
-    ]);
-
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(cell => '"' + cell + '"').join(','))
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'compliance-history-' + new Date().toISOString().split('T')[0] + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
   };
 
   const filteredHistory = filter === 'all' 
     ? history 
     : history.filter(item => {
         const risk = (item.risk_level || item.riskLevel || '').toLowerCase();
-        return risk === filter.toLowerCase();
+        return risk.startsWith(filter.toLowerCase());
       });
 
   return (

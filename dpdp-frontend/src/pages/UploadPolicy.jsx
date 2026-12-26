@@ -36,7 +36,7 @@ function UploadPolicy() {
 
     } catch (err) {
       console.error(err);
-      setError("Error analyzing policy file. Please try again.");
+      setError(err.response?.data?.detail || "Error analyzing policy file. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -72,7 +72,9 @@ function UploadPolicy() {
           recommendations: data.recommendations ?? [],
           graph_path: data.graph_path ?? "",
           section_analysis: data.section_analysis ?? {},
-          explanations: data.explanations ?? []
+          explanations: data.explanations ?? [],
+          report_download_endpoint: data.report_download_endpoint,
+          disclaimer: data.disclaimer
         });
       }
 
@@ -99,7 +101,7 @@ function UploadPolicy() {
 
   // Download Report
   const handleDownloadReport = () => {
-    window.open(`${API_BASE}/download-report`, "_blank");
+    if (result?.report_download_endpoint) window.open(`${API_BASE}${result.report_download_endpoint}`, "_blank", "noopener");
   };
 
   return (
@@ -128,7 +130,7 @@ function UploadPolicy() {
 
           <input
             type="file"
-            accept=".txt,.pdf,.doc,.docx"
+            accept=".txt,.pdf"
             onChange={(e) => setFile(e.target.files[0])}
           />
 
@@ -193,7 +195,7 @@ function UploadPolicy() {
             {/* Score */}
 
             <h2 className="text-2xl font-bold mb-4">
-              Compliance Score: {result.overall_score ?? 0}%
+              Policy alignment score: {result.overall_score ?? 0}%
             </h2>
 
             {/* Risk Level */}
@@ -266,6 +268,15 @@ function UploadPolicy() {
 
             {/* Chart */}
 
+            {result.disclaimer && <p className="text-sm text-gray-600 dark:text-gray-300 my-4">{result.disclaimer}</p>}
+            {!!result.explanations?.length && <div className="mt-6">
+              <h2 className="text-xl font-semibold mb-3">Evidence excerpts for manual review</h2>
+              {result.explanations.map(item => <div key={item.clause_title} className="border rounded p-3 my-2">
+                <p className="font-semibold">{item.clause_title} ({item.section}) — {item.similarity_score}%</p>
+                <p className="text-sm">{item.policy_sentence}</p>
+                <p className="text-xs text-gray-500">{item.review_note}</p>
+              </div>)}
+            </div>}
             {result.graph_path && (
               <>
                 <h3 className="text-xl font-bold mt-8">

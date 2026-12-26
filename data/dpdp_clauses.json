@@ -15,10 +15,10 @@
   },
   {
     "clause_id": 3,
-    "title": "Data Principal Rights",
+    "title": "Access to information",
     "section": "Section 11",
     "category": "Rights",
-    "description": "Data principals have the right to access, correct, update, and erase their personal data."
+    "description": "Data principals can request information about their personal data processing, subject to statutory conditions."
   },
   {
     "clause_id": 4,
@@ -33,5 +33,12 @@
     "section": "Section 13",
     "category": "Governance",
     "description": "A grievance redressal mechanism shall be established to address complaints of data principals."
+  },
+  {
+    "clause_id": 6,
+    "title": "Correction and Erasure",
+    "section": "Section 12",
+    "category": "Rights",
+    "description": "Data principals can request correction, updating, completion and erasure of personal data subject to permitted retention and applicable law."
   }
 ]

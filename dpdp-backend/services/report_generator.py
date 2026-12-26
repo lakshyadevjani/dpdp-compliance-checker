@@ -7,15 +7,15 @@ from reportlab.lib import colors
 from reportlab.lib.units import inch
 from reportlab.lib.pagesizes import letter
 import os
+from xml.sax.saxutils import escape
 
 
-def generate_pdf_report(result: dict, website_url: str):
+def generate_pdf_report(result: dict, website_url: str, file_path):
 
     if not os.path.exists("reports"):
         os.makedirs("reports")
 
-    file_path = "reports/dpdp_compliance_report.pdf"
-    doc = SimpleDocTemplate(file_path, pagesize=letter)
+    doc = SimpleDocTemplate(str(file_path), pagesize=letter)
     elements = []
 
     styles = getSampleStyleSheet()
@@ -25,12 +25,12 @@ def generate_pdf_report(result: dict, website_url: str):
     elements.append(Spacer(1, 0.3 * inch))
 
     # ===== Website Info =====
-    elements.append(Paragraph(f"<b>Website:</b> {website_url}", styles["Normal"]))
+    elements.append(Paragraph(f"<b>Website:</b> {escape(website_url)}", styles["Normal"]))
     elements.append(Spacer(1, 0.2 * inch))
 
     # ===== Summary Box =====
     summary_data = [
-        ["Overall Compliance Score", f"{result['overall_score']} %"],
+        ["Policy Alignment Score", f"{result['overall_score']} %"],
         ["Risk Level", result["risk_level"]]
     ]
 
@@ -97,6 +97,13 @@ def generate_pdf_report(result: dict, website_url: str):
 
     elements.append(Spacer(1, 0.5 * inch))
 
+    elements.append(Paragraph("<b>Evidence excerpts (review manually)</b>", styles["Heading2"]))
+    for evidence in result.get("explanations", []):
+        elements.append(Paragraph(escape(evidence["clause_title"]) + ": " + escape(evidence["policy_sentence"]), styles["Normal"]))
+        elements.append(Spacer(1, 0.1 * inch))
+    elements.append(Paragraph(escape(result.get("disclaimer", "")), styles["Normal"]))
+    elements.append(Spacer(1, 0.2 * inch))
+
     # ===== Graph =====
     if os.path.exists(result["graph_path"]):
         elements.append(Paragraph("<b>Clause Similarity Graph</b>", styles["Heading2"]))
@@ -105,4 +112,4 @@ def generate_pdf_report(result: dict, website_url: str):
 
     doc.build(elements)
 
-    return file_path
+    return str(file_path)

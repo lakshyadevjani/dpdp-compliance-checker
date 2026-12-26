@@ -8,3 +8,17 @@ reports/
 node_modules/
 # Ignore frontend env file
 dpdp-frontend/.env
+# Generated policy data, local environments, model caches and test results
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.pdf
+*.age
+runtime/
+.venv/
+.pytest_cache/
+dist/
+artifacts/

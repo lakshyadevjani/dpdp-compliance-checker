@@ -30,10 +30,10 @@ function Dashboard() {
             className="glass glass-hover p-6 rounded-xl shadow-lg"
           >
             <h2 className="text-lg font-semibold">
-              Compliance Score
+              Policy Alignment Score
             </h2>
             <p className="text-gray-600 dark:text-gray-300 mt-2">
-              AI calculated DPDP compliance score
+              Heuristic policy-text alignment
             </p>
           </motion.div>
 
